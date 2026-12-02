@@ -29,7 +29,7 @@
  *
  * See: https://fusejs.io/
  */
-import Fuse from 'fuse.js';
+import Fuse, { FuseOptionKey, FuseResult } from 'fuse.js';
 import * as R from 'ramda';
 
 import {
@@ -49,7 +49,7 @@ import {
  * Utility type that, provided the member type of a collection, represents a
  * collection of search results.
  */
-export type SearchResults<T> = Array<Fuse.FuseResult<T>>;
+export type SearchResults<T> = Array<FuseResult<T>>;
 
 
 /**
@@ -78,7 +78,7 @@ export interface SearchFactoryOptions<T> {
    * See: https://fusejs.io/examples.html#nested-search
    */
   keys: {
-    [key: string]: Fuse.FuseOptionKey<T>;
+    [key: string]: FuseOptionKey<T>;
   };
 }
 
@@ -198,7 +198,7 @@ export default function SearchFactory<T>(options: SearchFactoryOptions<T>): Sear
       // Filter-out results with a score above MAX_SCORE.
       R.filter(R.compose(R.gte(MAX_SCORE), R.propOr(undefined, 'score'))),
       // De-dupe results by calling the configured identity callback.
-      R.uniqBy<Fuse.FuseResult<T>, any>(result => options.identity(result.item))
+      R.uniqBy<FuseResult<T>, any>(result => options.identity(result.item))
     )(results);
   };
 

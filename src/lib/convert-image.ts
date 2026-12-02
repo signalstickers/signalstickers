@@ -83,8 +83,8 @@ const imageConversionQueue = new pQueue({concurrency: 1});
  * MIME type.
  */
 // eslint-disable-next-line no-undef
-function getImageMimeType(rawImageData: Uint8Array | Buffer): string {
-  const typeInfo = imageType(rawImageData);
+async function getImageMimeType(rawImageData: Uint8Array | Buffer): Promise<string> {
+  const typeInfo = await imageType(rawImageData);
 
   if (!typeInfo) {
     throw new Error('[getImageMimeType] Unable to determine MIME type of image.');
@@ -116,7 +116,7 @@ function uInt8ToBase64(data: Uint8Array): string {
  * suitable for using in the "src" attribute of an img tag.
  */
 export async function convertImage(rawImageData: Uint8Array) {
-  const mimeType = getImageMimeType(rawImageData);
+  const mimeType = await getImageMimeType(rawImageData);
   const hasWebpSupport = await hasWebpSupportPromise;
 
   // If the image is WebP and the browser lacks support for WebP, convert the

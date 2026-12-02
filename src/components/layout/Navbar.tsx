@@ -126,8 +126,7 @@ export default function NavbarComponent() {
                   <NavLink
                     to={navLink.href}
                     title={navLink.title}
-                    className="nav-link py-3 py-md-2"
-                    activeClassName="active"
+                    className={({isActive}) => cx('nav-link py-3 py-md-2', isActive && 'active')}
                     onClick={collapseNavigation}
                   >
                     {navLink.children ?? navLink.title}

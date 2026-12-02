@@ -1,6 +1,6 @@
 import queryString, { ParsedUrl } from 'query-string';
 import * as R from 'ramda';
-import { useHistory } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 
 /**
@@ -15,15 +15,16 @@ import { useHistory } from 'react-router-dom';
  * updateUrl({query: {foo: 'bar'}});
  */
 export default function useUpdateUrl() {
-  const history = useHistory();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   return (newValues: Partial<ParsedUrl>) => {
-    const currentUrl = queryString.parseUrl(history.location.pathname);
+    const currentUrl = queryString.parseUrl(location.pathname);
     const newUrl = queryString.stringifyUrl(R.mergeDeepRight(currentUrl, newValues) as ParsedUrl, {
       // This ensures that the search query param is removed from the URL when
       // the search query is cleared.
       skipEmptyString: true
     });
-    history.replace(newUrl);
+    navigate(newUrl, {replace: true});
   };
 }

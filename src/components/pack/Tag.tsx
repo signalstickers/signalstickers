@@ -1,6 +1,6 @@
 import cx from 'classnames';
 import React from 'react';
-import { useHistory } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import StickersContext from 'contexts/StickersContext';
 
@@ -14,7 +14,7 @@ export interface TagProps {
 export default function Tag({className, label}: TagProps) {
   // Current search query, will be used if the users clicks on tags
   const {searcher, setSearchQuery} = React.useContext(StickersContext);
-  const history = useHistory();
+  const navigate = useNavigate();
 
   /**
    * [Event Handler] Search from packs with same tags.
@@ -29,7 +29,7 @@ export default function Tag({className, label}: TagProps) {
         }]
       }));
 
-      history.push('/');
+      navigate('/');
     }
   }, [searcher]);
 

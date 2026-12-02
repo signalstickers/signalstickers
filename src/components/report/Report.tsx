@@ -25,9 +25,9 @@ export interface FormValues {
 /**
  * URL parameters that we expect to have set when this component is rendered.
  */
-export interface UrlParams {
+export type UrlParams = {
   packId: string;
-}
+};
 
 
 /**
@@ -118,6 +118,10 @@ export default function ReportPack() {
    */
   const onSubmit = React.useCallback(
     async (values: FormValues, { setErrors }: FormikHelpers<FormValues>) => {
+      if (!packId) {
+        return;
+      }
+
       const payload: ReportPayload = {
         pack_id: packId,
         content: values.submitterComments,

@@ -12,7 +12,7 @@ import {
 import { IoSparklesSharp } from "react-icons/io5";
 import { ImEye } from 'react-icons/im';
 import Linkify from 'react-linkify';
-import { Link, useParams, useHistory } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import useAsyncEffect from 'use-async-effect';
 
 import ExternalLink from 'components/general/ExternalLink';
@@ -33,9 +33,9 @@ import Tag from './Tag';
 /**
  * URL parameters that we expect to have set when this component is rendered.
  */
-export interface UrlParams {
+export type UrlParams = {
   packId: string;
-}
+};
 
 
 /**
@@ -50,7 +50,7 @@ const linkifyHrefDecorator = (decoratedHref: string, decoratedText: string, key:
 
 export default function StickerPackDetail() {
   const { setSearchQuery, searcher } = React.useContext(StickersContext);
-  const history = useHistory();
+  const navigate = useNavigate();
   const query = useQuery();
 
   // Extract :packId from the URL.
@@ -121,10 +121,10 @@ export default function StickerPackDetail() {
         }]
       }));
 
-      history.push('/');
+      navigate('/');
     }
   }, [
-    history,
+    navigate,
     searcher,
     setSearchQuery
   ]);

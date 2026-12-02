@@ -1,6 +1,6 @@
 import pThrottle from 'p-throttle';
 import React from 'react';
-import { Switch, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 // @ts-expect-error
 import { useScrollPercentage } from 'react-scroll-percentage';
 import useAsyncEffect from 'use-async-effect';
@@ -61,7 +61,7 @@ export default function AppLayout() {
    * we run this function asynchronously and throttle calls to a maximum of 10
    * times per second.
    */
-  useAsyncEffect(pThrottle(() => {
+  useAsyncEffect(pThrottle({limit: 10, interval: 1000})(() => {
     const bodyEl = document.querySelector('body');
 
     if (!bodyEl) {
@@ -73,7 +73,7 @@ export default function AppLayout() {
     } else {
       bodyEl.style.backgroundColor = percentage < 0.5 ? 'var(--primary)' : 'var(--white)';
     }
-  }, 10, 1000), [percentage, darkMode]);
+  }), [percentage, darkMode]);
 
 
   return (<>
@@ -81,26 +81,14 @@ export default function AppLayout() {
     <div className={classes.container} ref={ref}>
       <div className="container d-flex flex-column flex-grow-1">
         <React.Suspense fallback={<SuspenseFallback />}>
-          <Switch>
-            <Route exact path="/">
-              <Home />
-            </Route>
-            <Route path="/pack/:packId/report">
-              <Report />
-            </Route>
-            <Route path="/pack/:packId">
-              <Pack />
-            </Route>
-            <Route path="/contribute">
-              <Contribute />
-            </Route>
-            <Route path="/contribution-status">
-              <ContributionStatus />
-            </Route>
-            <Route path="/about">
-              <About />
-            </Route>
-          </Switch>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/pack/:packId/report" element={<Report />} />
+            <Route path="/pack/:packId" element={<Pack />} />
+            <Route path="/contribute" element={<Contribute />} />
+            <Route path="/contribution-status" element={<ContributionStatus />} />
+            <Route path="/about" element={<About />} />
+          </Routes>
         </React.Suspense>
       </div>
     </div>
