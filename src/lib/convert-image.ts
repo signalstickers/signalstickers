@@ -6,7 +6,7 @@
  * simultaneous calls to this function when the site loads, we use an
  * asynchronous task queue to limit concurrency of image conversion jobs.
  */
-import imageType from 'image-type';
+import {fileTypeFromBuffer} from 'file-type';
 import pQueue from 'p-queue';
 import pWaitFor from 'p-wait-for';
 import {detectWebpSupport} from 'webp-hero/dist/detect-webp-support';
@@ -84,10 +84,17 @@ const imageConversionQueue = new pQueue({concurrency: 1});
  */
 // eslint-disable-next-line no-undef
 async function getImageMimeType(rawImageData: Uint8Array | Buffer): Promise<string> {
-  const typeInfo = await imageType(rawImageData);
+  const typeInfo = await fileTypeFromBuffer(rawImageData);
 
-  if (!typeInfo) {
+  if (!typeInfo || !typeInfo.mime.startsWith('image/')) {
     throw new Error('[getImageMimeType] Unable to determine MIME type of image.');
+  }
+
+  // file-type reports animated PNGs with the 'apng' extension. APNG files are
+  // otherwise valid PNGs, so we report them as 'image/png' for maximum
+  // compatibility with data URLs.
+  if (typeInfo.ext === 'apng') {
+    return 'image/png';
   }
 
   return typeInfo.mime;

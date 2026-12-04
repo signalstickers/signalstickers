@@ -11,7 +11,7 @@ import {
 } from 'react-icons/bs';
 import { IoSparklesSharp } from "react-icons/io5";
 import { ImEye } from 'react-icons/im';
-import Linkify from 'react-linkify';
+import LinkifyModule from 'react-linkify';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import useAsyncEffect from 'use-async-effect';
 
@@ -28,6 +28,19 @@ import Sticker from './Sticker';
 import classes from './StickerPackDetail.css';
 import StickerPackError from './StickerPackError';
 import Tag from './Tag';
+
+
+/**
+ * N.B. react-linkify is a CommonJS package compiled by Babel that exposes its
+ * component as `exports.default`. Vite 8's "consistent CommonJS interop"
+ * (which aligns with Node.js) makes the dev server's dependency optimizer
+ * resolve the default import of such a module to the whole `module.exports`
+ * object (`{__esModule, default}`), while production builds unwrap `.default`
+ * automatically. We normalize both shapes here so the component works in dev
+ * and prod. See:
+ * https://vite.dev/guide/migration#consistent-commonjs-interop
+ */
+const Linkify = ((LinkifyModule as any).default ?? LinkifyModule) as typeof LinkifyModule;
 
 
 /**
