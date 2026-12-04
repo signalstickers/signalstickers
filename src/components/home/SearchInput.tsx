@@ -14,11 +14,20 @@ import ToggleSwitch from './ToggleSwitch';
 import { IoSparklesSharp } from 'react-icons/io5';
 
 
+/**
+ * Emojis shown in the rotating "Christmas" suggested tag.
+ */
+const CHRISTMAS_EMOJIS = ['🎄', '🎅', '🎁', '🤶', '⛄', '❄️'];
+
+
 export default function SearchInputComponent() {
   const { searcher, searchQuery, searchResults, setSearchQuery, sortOrder, setSortOrder, setShowNsfw, hasEditorsChoiceFilter, isDirectoryComplete } = React.useContext(StickersContext);
   const [searchQueryInputValue, setSearchQueryInputValue] = React.useState('');
   const searchHelpRef = React.useRef<HTMLDivElement>(null);
   const suggestedTags = ['cute', 'privacy', 'meme', 'for children'];
+  const [christmasEmoji, setChristmasEmoji] = React.useState(
+    () => CHRISTMAS_EMOJIS[Math.floor(Math.random() * CHRISTMAS_EMOJIS.length)]
+  );
 
 
   /**
@@ -34,6 +43,24 @@ export default function SearchInputComponent() {
   React.useEffect(() => {
     setSearchQueryInputValue(searchQuery);
   }, [searchQuery]);
+
+
+  /**
+   * [Effect] Rotates the emoji shown in the "Christmas" suggested tag every
+   * 5 seconds.
+   */
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setChristmasEmoji(current => {
+        // Pick an emoji different from the current one so the tag visibly
+        // changes on every rotation.
+        const candidates = CHRISTMAS_EMOJIS.filter(emoji => emoji !== current);
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      });
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
 
 
   /**
@@ -85,6 +112,12 @@ export default function SearchInputComponent() {
             attributeQueries: [{
               tag: event.currentTarget.textContent
             }]
+          }));
+          break;
+
+        case 'query':
+          setSearchQuery(searcher.buildQueryString({
+            query: "christmas"
           }));
           break;
 
@@ -256,6 +289,14 @@ export default function SearchInputComponent() {
             Suggested: {' '}
           </small>
           <br className="d-inline d-md-none" />
+          <button
+            type="button"
+            className={cx(classes.miniTagChristmas, 'btn', 'mr-1')}
+            onClick={onSuggestionClick}
+            data-suggestion-type="query"
+          >
+            Christmas <span className={classes.christmasEmoji}>{christmasEmoji}</span>
+          </button>
           <button
             type="button"
             className={cx(

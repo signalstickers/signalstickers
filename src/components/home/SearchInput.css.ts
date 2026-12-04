@@ -145,6 +145,15 @@ classes.miniTagEditorsChoice = style([classes.miniTag, {
   }
 }]);
 
+classes.miniTagChristmas = style([classes.miniTag, {
+  border: '1px solid var(--success)',
+  color: 'var(--success)',
+}]);
+
+classes.christmasEmoji = style({
+  color: 'var(--success)'
+});
+
 classes.sparkle = style({
   position: 'absolute',
   pointerEvents: 'none',
