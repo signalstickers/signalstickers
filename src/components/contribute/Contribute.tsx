@@ -283,6 +283,11 @@ export default function ContributePack() {
     </ExternalLink>
   ), []);
 
+  const hasFurryTag = React.useMemo(
+    () => tagArray.some(tag => tag.toLowerCase().includes('furry')),
+    [tagArray]
+  );
+
   const contributionGuidelines = React.useMemo(() => (
     <ExternalLink
       href="https://github.com/signalstickers/signalstickers#contribution-guidelines"
@@ -394,12 +399,11 @@ export default function ContributePack() {
                       {tagArray.length >= MAX_TAGS &&
                         <small className="form-text text-danger">Maximum of {MAX_TAGS} tags reached.</small>
                       }
-                      {tagArray.some(tag => tag.toLowerCase() === 'furry') && (
-                        <p className="form-text text-danger"><span className="font-weight-bold"><u>IMPORTANT</u></span>: our furry review guidelines have changed. Furry packs that contain <span className="font-weight-bold">graphic/sexual content will now be rejected.</span><br/><br/>
-                        Moreover, <span className="font-weight-bold">we will remove the already submitted packs that contain graphic/sexual content in a few weeks/months.</span><br/><br/>
+                      {hasFurryTag && (
+                        <p className="form-text text-danger"><span className="font-weight-bold"><u>IMPORTANT</u></span>: our furry review guidelines have changed. <span className="font-weight-bold">We will now <u>reject</u> furry packs.</span><br/><br/>
+                        Moreover, <span className="font-weight-bold">we will remove the already submitted packs that contin graphic/sexual content in a few weeks/months.</span><br/><br/>
                         If you are the person who contributes to a lot of these packs, please include a way to contact you (<code>signal.me</code> link, email address, Telegram, ...) in the Comments field, so we can discuss how you can archive the content before we remove it.
                         </p>
-
                       )}
                       <div>
                         <ErrorMessage name="tags" />&nbsp;
@@ -543,7 +547,7 @@ export default function ContributePack() {
                       <button
                         type="submit"
                         className={`btn btn-block btn-lg ${requestSent ? 'btn-success' : 'btn-primary '}`}
-                        disabled={isSubmitting || isValidating || requestSent}
+                        disabled={isSubmitting || isValidating || requestSent || hasFurryTag}
                         onClick={onSubmitClick}
                       >
                         {requestSent
