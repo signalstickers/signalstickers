@@ -30,15 +30,16 @@ export interface FormValues {
   tags: string;
   isNsfw: 'true' | 'false' | null;
   isOriginal: 'true' | 'false' | null;
+  isAiGenerated: 'true' | 'false' | null;
   secAnswer: string;
   submitterComments: string;
 }
 
 
 /**
- * Regular expression used to validate lists of tags.
+ * Minimum number of tags required to submit a pack.
  */
-const TAGS_PATTERN = /^(?:([\w ]+))+(?:, ?([\w ]+))*$/g;
+const MIN_TAGS = 2;
 
 
 /**
@@ -56,6 +57,7 @@ const initialValues: FormValues = {
   tags: '',
   isNsfw: null,
   isOriginal: null,
+  isAiGenerated: null,
   secAnswer: '',
   submitterComments: ''
 };
@@ -95,8 +97,13 @@ const validators: Record<string, FieldValidator> = {
     }
   },
   tags: (tags: string) => {
-    if (tags !== '' && !new RegExp(TAGS_PATTERN).test(tags)) {
-      return 'Invalid value. Tags must be a list of comma-delimited strings.';
+    const tagCount = tags
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(tag => tag.length).length;
+
+    if (tagCount < MIN_TAGS) {
+      return `Please add at least ${MIN_TAGS} tags to help other users find your pack.`;
     }
   },
   isNsfw: (isNsfw: boolean) => {
@@ -106,6 +113,11 @@ const validators: Record<string, FieldValidator> = {
   },
   isOriginal: (isOriginal: boolean) => {
     if (isOriginal === null) {
+      return 'This field is required.';
+    }
+  },
+  isAiGenerated: (isAiGenerated: boolean) => {
+    if (isAiGenerated === null) {
       return 'This field is required.';
     }
   },
@@ -316,7 +328,7 @@ export default function ContributePack() {
             </li>
             <li className="mb-2">
               Fill this form. Please check that your pack is not already listed on the website.
-              Take the time to add tags, to help other users find your pack!
+              Take the time to add at least two tags, to help other users find your pack!
             </li>
             <li className="mb-2">
               We will review the pack, and if it meets the {contributionGuidelines}, it will be publicly available
@@ -337,7 +349,7 @@ export default function ContributePack() {
             validateOnChange={hasBeenSubmitted}
             validateOnBlur={hasBeenSubmitted}
           >
-            {({ errors, isValidating, isSubmitting, resetForm, values }) => (
+            {({ errors, isValidating, isSubmitting, resetForm, values, setFieldValue }) => (
               <Form noValidate>
                 {/* [Field] Signal.art Url */}
                 <div className="form-group">
@@ -386,11 +398,17 @@ export default function ContributePack() {
                 <div className="form-group mb-4">
                   <div className="form-row">
                     <label className={cx('col-12', errors.tags && 'text-danger')} htmlFor="tags">
-                      (Optional) Tags:
+                      Tags:
+                      {/* Hidden field that keeps the Formik value in sync with the
+                          tag array, so that validation can run on it. */}
+                      <Field type="hidden" name="tags" validate={validators.tags} />
                       <TagInput
                         name="tags"
                         tags={tagArray}
-                        onTagsChange={setTagArray}
+                        onTagsChange={(nextTags) => {
+                          setTagArray(nextTags);
+                          setFieldValue('tags', nextTags.join(', '));
+                        }}
                         maxTags={MAX_TAGS}
                         disabled={requestSent}
                         error={!!errors.tags}
@@ -420,7 +438,7 @@ export default function ContributePack() {
                     </legend>
                   </div>
                   <div className="form-row">
-                    <div className="col-12 mb-1">
+                    <div className="col-auto mb-1">
                       <div className="custom-control custom-radio">
                         <Field
                           type="radio"
@@ -436,7 +454,7 @@ export default function ContributePack() {
                         </label>
                       </div>
                     </div>
-                    <div className="col-12 mb-1">
+                    <div className="col-auto mb-1">
                       <div className="custom-control custom-radio">
                         <Field
                           type="radio"
@@ -449,10 +467,10 @@ export default function ContributePack() {
                         />
                         <label className="custom-control-label" htmlFor="is-nsfw-false">No</label>
                       </div>
-                      <div>
-                        <ErrorMessage name="isNsfw" />&nbsp;
-                      </div>
                     </div>
+                  </div>
+                  <div>
+                    <ErrorMessage name="isNsfw" />&nbsp;
                   </div>
                 </div>
 
@@ -464,7 +482,7 @@ export default function ContributePack() {
                     </legend>
                   </div>
                   <div className="form-row">
-                    <div className="col-12 mb-1">
+                    <div className="col-auto mb-1">
                       <div className="custom-control custom-radio">
                         <Field
                           type="radio"
@@ -480,7 +498,7 @@ export default function ContributePack() {
                         </label>
                       </div>
                     </div>
-                    <div className="col-12 mb-1">
+                    <div className="col-auto mb-1">
                       <div className="custom-control custom-radio">
                         <Field
                           type="radio"
@@ -493,11 +511,61 @@ export default function ContributePack() {
                         />
                         <label className="custom-control-label" htmlFor="is-original-false">No</label>
                       </div>
-                      <div>
-                        <ErrorMessage name="isOriginal" />&nbsp;
+                    </div>
+                  </div>
+                  <div>
+                    <ErrorMessage name="isOriginal" />&nbsp;
+                  </div>
+                </div>
+
+                {/* [Field] AI Generated */}
+                <div className="form-group">
+                  <div className="form-row">
+                    <legend className={cx('col-12', 'mb-2', 'fs-6', errors.isAiGenerated && 'text-danger')}>
+                      Was this pack created with generative AI?
+                    </legend>
+                  </div>
+                  <div className="form-row">
+                    <div className="col-auto mb-1">
+                      <div className="custom-control custom-radio">
+                        <Field
+                          type="radio"
+                          id="is-ai-generated-true"
+                          name="isAiGenerated"
+                          validate={validators.isAiGenerated}
+                          className={cx('custom-control-input', errors.isAiGenerated && 'is-invalid')}
+                          value="true"
+                          disabled={requestSent}
+                        />
+                        <label className="custom-control-label" htmlFor="is-ai-generated-true">
+                          Yes
+                        </label>
+                      </div>
+                    </div>
+                    <div className="col-auto mb-1">
+                      <div className="custom-control custom-radio">
+                        <Field
+                          type="radio"
+                          id="is-ai-generated-false"
+                          name="isAiGenerated"
+                          validate={validators.isAiGenerated}
+                          className={cx('custom-control-input', errors.isAiGenerated && 'is-invalid')}
+                          value="false"
+                          disabled={requestSent}
+                        />
+                        <label className="custom-control-label" htmlFor="is-ai-generated-false">No</label>
                       </div>
                     </div>
                   </div>
+                  <div>
+                    <ErrorMessage name="isAiGenerated" />&nbsp;
+                  </div>
+                  {values.isAiGenerated === 'true' && (
+                    <p className="form-text text-danger">
+                      We currently don't accept packs generated with AI, in order to guarantee
+                      quality. Please don't try to contribute this pack anyway 🙏
+                    </p>
+                  )}
                 </div>
 
                 {/* [Field] Security Answer */}
@@ -547,7 +615,7 @@ export default function ContributePack() {
                       <button
                         type="submit"
                         className={`btn btn-block btn-lg ${requestSent ? 'btn-success' : 'btn-primary '}`}
-                        disabled={isSubmitting || isValidating || requestSent || hasFurryTag}
+                        disabled={isSubmitting || isValidating || requestSent || hasFurryTag || values.isAiGenerated === 'true'}
                         onClick={onSubmitClick}
                       >
                         {requestSent
