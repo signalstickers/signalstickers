@@ -35,7 +35,6 @@ import * as R from 'ramda';
 import {
   BASE_CONFIG,
   GENERAL_SEARCHER,
-  MAX_SCORE,
   QUOTED_EXPRESSION_PATTERN,
   UNQUOTED_EXPRESSION_PATTERN
 } from './constants';
@@ -190,16 +189,15 @@ export default function SearchFactory<T>(options: SearchFactoryOptions<T>): Sear
   /**
    * @private
    *
-   * Filters and de-dupes search results that are collected from multiple Fuse
-   * instances.
+   * De-dupes search results that are collected from multiple Fuse instances.
+   *
+   * Results must not be post-filtered by score: with `threshold` set to 0,
+   * every result Fuse returns is already an exact match, and the score scale
+   * has changed between Fuse.js major versions, making any cutoff arbitrary.
    */
   const processResults = (results: SearchResults<T>): SearchResults<T> => {
-    return R.compose(
-      // Filter-out results with a score above MAX_SCORE.
-      R.filter(R.compose(R.gte(MAX_SCORE), R.propOr(undefined, 'score'))),
-      // De-dupe results by calling the configured identity callback.
-      R.uniqBy<FuseResult<T>, any>(result => options.identity(result.item))
-    )(results);
+    // De-dupe results by calling the configured identity callback.
+    return R.uniqBy<FuseResult<T>, any>(result => options.identity(result.item), results);
   };
 
 

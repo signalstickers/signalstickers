@@ -2,22 +2,15 @@
  * Base configuration object for Fuse.
  */
 export const BASE_CONFIG = {
-  includeScore: true,
   ignoreLocation: true,
   minMatchCharLength: 2,
   shouldSort: true,
+  // `threshold` is the *only* relevance filter. Results must not be
+  // post-filtered by score: at a threshold of 0 every result Fuse returns is
+  // already an exact match, and the score scale has changed between Fuse.js
+  // major versions, so any additional cutoff is arbitrary.
   threshold: 0
 };
-
-
-/**
- * Maximum 'score' a search result can have. Results with a higher score will
- * be filtered-out.
- *
- * N.B. With Fuse.js, a score of 0 represents a perfect match, and a score of 1
- * represents a result that did not match anything in the query.
- */
-export const MAX_SCORE = 0.05;
 
 
 /**
