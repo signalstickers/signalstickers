@@ -7,17 +7,12 @@ import { HashLink } from 'react-router-hash-link';
 
 import StickersContext from 'contexts/StickersContext';
 import { SPARKLE_GOLD } from 'etc/colors';
+import { getActiveEvents, getEventEmojis, pickDifferentEmoji } from 'lib/events';
 import { generateSparkles } from 'lib/sparkles';
 
-import classes from './SearchInput.css';
+import classes, { EVENT_CLASSES } from './SearchInput.css';
 import ToggleSwitch from './ToggleSwitch';
 import { IoSparklesSharp } from 'react-icons/io5';
-
-
-/**
- * Emojis shown in the rotating "Christmas" suggested tag.
- */
-const CHRISTMAS_EMOJIS = ['🎄', '🎅', '🎁', '🤶', '⛄', '❄️'];
 
 
 export default function SearchInputComponent() {
@@ -25,9 +20,47 @@ export default function SearchInputComponent() {
   const [searchQueryInputValue, setSearchQueryInputValue] = React.useState('');
   const searchHelpRef = React.useRef<HTMLDivElement>(null);
   const suggestedTags = ['cute', 'privacy', 'meme', 'for children'];
-  const [christmasEmoji, setChristmasEmoji] = React.useState(
-    () => CHRISTMAS_EMOJIS[Math.floor(Math.random() * CHRISTMAS_EMOJIS.length)]
+
+  /**
+   * Whether the visitor has asked for reduced motion. Mirrors the
+   * `prefers-reduced-motion` rule applied to the sparkles in
+   * `SearchInput.css.ts`.
+   */
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
+
+  /**
+   * Seasonal events which are currently active, computed once per mount.
+   */
+  const activeEvents = React.useMemo(() => getActiveEvents(), []);
+
+  /**
+   * Emoji currently shown in each active event tag, keyed by event id. Events
+   * keep their first emoji under reduced motion, and rotate otherwise.
+   */
+  const [eventEmojis, setEventEmojis] = React.useState<Record<string, string>>(
+    () => getEventEmojis(activeEvents, prefersReducedMotion)
+  );
+
+
+  /**
+   * [Effect] Follow `prefers-reduced-motion` so the event tags react live to a
+   * change in the visitor's system setting, the same way the sparkle animation
+   * does.
+   */
+  React.useEffect(() => {
+    const mediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+
+    mediaQueryList.addEventListener('change', onChange);
+
+    return () => {
+      mediaQueryList.removeEventListener('change', onChange);
+    };
+  }, []);
 
 
   /**
@@ -46,21 +79,33 @@ export default function SearchInputComponent() {
 
 
   /**
-   * [Effect] Rotates the emoji shown in the "Christmas" suggested tag every
-   * 5 seconds.
+   * [Effect] Rotates the emojis shown in the seasonal event tags every
+   * 5 seconds. All active events rotate in lockstep.
+   *
+   * Skipped under reduced motion, where the tags stay on the static emoji set
+   * by `getEventEmojis`. Re-seeding on every run also means flipping the
+   * setting mid-session takes effect immediately.
    */
   React.useEffect(() => {
+    if (prefersReducedMotion) {
+      setEventEmojis(getEventEmojis(activeEvents, true));
+
+      return;
+    }
+
     const interval = setInterval(() => {
-      setChristmasEmoji(current => {
-        // Pick an emoji different from the current one so the tag visibly
-        // changes on every rotation.
-        const candidates = CHRISTMAS_EMOJIS.filter(emoji => emoji !== current);
-        return candidates[Math.floor(Math.random() * candidates.length)];
-      });
+      setEventEmojis(current => Object.fromEntries(
+        activeEvents.map(event => [
+          event.id,
+          // Pick an emoji different from the current one so each tag visibly
+          // changes on every rotation.
+          pickDifferentEmoji(event.emojis, current[event.id])
+        ])
+      ));
     }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [activeEvents, prefersReducedMotion]);
 
 
   /**
@@ -115,11 +160,16 @@ export default function SearchInputComponent() {
           }));
           break;
 
-        case 'query':
-          setSearchQuery(searcher.buildQueryString({
-            query: "christmas"
-          }));
+        case 'query': {
+          const { query } = event.currentTarget.dataset;
+
+          if (query) {
+            setSearchQuery(searcher.buildQueryString({
+              query
+            }));
+          }
           break;
+        }
 
         case 'animated':
           setSearchQuery(searcher.buildQueryString({
@@ -227,6 +277,23 @@ export default function SearchInputComponent() {
   )), [suggestedTags]);
 
 
+  /**
+   * [Memo] JSX fragment containing the currently active seasonal event tags.
+   */
+  const eventTagsFragment = React.useMemo(() => activeEvents.map(event => (
+    <button
+      type="button"
+      key={event.id}
+      className={cx(EVENT_CLASSES[event.id], 'btn', 'mr-1')}
+      onClick={onSuggestionClick}
+      data-suggestion-type="query"
+      data-query={event.query}
+    >
+      {event.name} <span>{eventEmojis[event.id]}</span>
+    </button>
+  )), [activeEvents, eventEmojis, onSuggestionClick]);
+
+
   // ----- Render --------------------------------------------------------------
 
   return (
@@ -289,14 +356,7 @@ export default function SearchInputComponent() {
             Suggested: {' '}
           </small>
           <br className="d-inline d-md-none" />
-          <button
-            type="button"
-            className={cx(classes.miniTagChristmas, 'btn', 'mr-1')}
-            onClick={onSuggestionClick}
-            data-suggestion-type="query"
-          >
-            Christmas <span className={classes.christmasEmoji}>{christmasEmoji}</span>
-          </button>
+          {eventTagsFragment}
           <button
             type="button"
             className={cx(
